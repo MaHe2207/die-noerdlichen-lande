@@ -1,9 +1,9 @@
 // Nur öffentliche App-Dateien. Keine Firebase-Anfragen, privaten Daten oder Bilder der Kompendien.
 const PREFIX = 'noerdliche-lande-shell-';
-const CACHE = PREFIX + '0.5.0';
+const CACHE = PREFIX + '0.6.0';
 const root = new URL('./', self.location.href);
 const url = path => new URL(path, root).href;
-const files = ['index.html','style.css?v=050','app.js?v=050','model.js?v=050','firebase.js?v=050','config.js?v=050','catalog.js?v=050','catalog-model.js?v=050','tools.js?v=050','tools-model.js?v=050','loot.js?v=050','loot-model.js?v=050','world.js?v=050','world-model.js?v=050','map-template.js?v=050','pwa.js?v=050','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable.png'];
+const files = ['index.html','style.css?v=060','app.js?v=060','model.js?v=060','firebase.js?v=060','config.js?v=060','catalog.js?v=060','catalog-model.js?v=060','tools.js?v=060','tools-model.js?v=060','loot.js?v=060','loot-model.js?v=060','weather.js?v=060','weather-model.js?v=060','world.js?v=060','world-model.js?v=060','map-template.js?v=060','pwa.js?v=060','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable.png'];
 const allowed = new Set(files.map(url));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(files.map(path => new Request(url(path), {cache:'reload'})))));

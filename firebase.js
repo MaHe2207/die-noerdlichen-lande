@@ -1,4 +1,4 @@
-import {firebaseConfig} from './config.js?v=050';
+import {firebaseConfig} from './config.js?v=060';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -28,6 +28,13 @@ export async function connect(){
   saveLootConfig:c=>fire.setDoc(fire.doc(db,'toolConfig','loot'),{payload:JSON.stringify(c)}),
   mapChunks:async(revision)=>(await fire.getDocsFromServer(fire.collection(db,'mapData',revision,'chunks'))).docs.map(s=>({id:s.id,payload:s.data().payload})),
   writeMapChunks:async(revision,rows)=>{const b=fire.writeBatch(db);for(const row of rows)b.set(fire.doc(db,'mapData',revision,'chunks',row.id),{payload:row.payload});await b.commit();},
-  save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);await b.commit();}
+  weatherProfiles:async()=>{const s=await fire.getDocFromServer(fire.doc(db,'toolConfig','weather'));return s.exists()?JSON.parse(s.data().payload):null;},
+  saveWeatherProfiles:p=>fire.setDoc(fire.doc(db,'toolConfig','weather'),{payload:JSON.stringify(p)}),
+  weatherEvents:async(cid)=>{const s=await fire.getDocFromServer(fire.doc(db,'campaigns',cid,'weather','events'));return s.exists()?JSON.parse(s.data().payload):[];},
+  saveWeatherEvents:async(cid,e)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'weather','events'),{payload:JSON.stringify(e)});b.delete(fire.doc(db,'campaigns',cid,'weather','published'));await b.commit();},
+  watchWeather:(cid,fn,err)=>fire.onSnapshot(fire.doc(db,'campaigns',cid,'weather','published'),{includeMetadataChanges:true},s=>fn(s.exists()?s.data():null,s.metadata.fromCache),err),
+  releaseWeather:(cid,w,ref)=>fire.runTransaction(db,async t=>{const [pub,priv]=await Promise.all([t.get(fire.doc(db,'campaigns',cid,'state','published')),t.get(fire.doc(db,'campaigns',cid,'state','private'))]);const d=pub.data(),r=priv.data()?.locationRef;if(!d||!r||!['era','year','month','day','period'].every(k=>d[k]===w[k])||!['key','x','y'].every(k=>r[k]===ref[k]))throw Error('Spielstand geändert.');t.set(fire.doc(db,'campaigns',cid,'weather','published'),w);}),
+  withdrawWeather:cid=>fire.deleteDoc(fire.doc(db,'campaigns',cid,'weather','published')),
+  save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);b.delete(fire.doc(db,'campaigns',cid,'weather','published'));await b.commit();}
  };
 }

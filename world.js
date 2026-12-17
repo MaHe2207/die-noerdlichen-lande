@@ -1,5 +1,5 @@
-import {mapTemplate} from './map-template.js?v=050';
-import {mapSpec,chunkId,validChunks,decodeMap,locationLabelFor,buildFrame} from './world-model.js?v=050';
+import {mapTemplate} from './map-template.js?v=060';
+import {mapSpec,chunkId,validChunks,decodeMap,locationLabelFor,buildFrame} from './world-model.js?v=060';
 const $=id=>document.getElementById(id);
 export function createWorld({getContext,notice,onChoose}){
  let epoch=0,frame=null,objects=null,importing=false;

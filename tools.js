@@ -1,5 +1,5 @@
-import {budgets,monsterXP,groupResult,validGroup,readItemIndex,merchantDefinition,merchantDraw,validateMerchantConfig} from './tools-model.js?v=050';
-import {renderEntry} from './catalog.js?v=050';
+import {budgets,monsterXP,groupResult,validGroup,readItemIndex,merchantDefinition,merchantDraw,validateMerchantConfig} from './tools-model.js?v=060';
+import {renderEntry} from './catalog.js?v=060';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action,cls='secondary')=>{const b=el('button',text,cls);b.type='button';b.onclick=action;return b;};
