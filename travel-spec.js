@@ -1,0 +1,1 @@
+export const travelSpec=Object.freeze({"format":"nl-travel-v1","revision":"r10-travel-v01","sha256":"c723810eb159ecbc2463aaad814acfb04d0ff23a0a63b5584c455dbb4e03f9cd","datasetSha256":"b0ab2491fbf927b928b6029872b0724189079d90bedae547b354df9f0ad86b05","count":3,"size":951620,"jsonSize":12567554});

@@ -1,4 +1,4 @@
-import {firebaseConfig} from './config.js?v=060';
+import {firebaseConfig} from './config.js?v=070';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -35,6 +35,11 @@ export async function connect(){
   watchWeather:(cid,fn,err)=>fire.onSnapshot(fire.doc(db,'campaigns',cid,'weather','published'),{includeMetadataChanges:true},s=>fn(s.exists()?s.data():null,s.metadata.fromCache),err),
   releaseWeather:(cid,w,ref)=>fire.runTransaction(db,async t=>{const [pub,priv]=await Promise.all([t.get(fire.doc(db,'campaigns',cid,'state','published')),t.get(fire.doc(db,'campaigns',cid,'state','private'))]);const d=pub.data(),r=priv.data()?.locationRef;if(!d||!r||!['era','year','month','day','period'].every(k=>d[k]===w[k])||!['key','x','y'].every(k=>r[k]===ref[k]))throw Error('Spielstand geändert.');t.set(fire.doc(db,'campaigns',cid,'weather','published'),w);}),
   withdrawWeather:cid=>fire.deleteDoc(fire.doc(db,'campaigns',cid,'weather','published')),
-  save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);b.delete(fire.doc(db,'campaigns',cid,'weather','published'));await b.commit();}
+  coachSchedule:async()=>{const s=await fire.getDocFromServer(fire.doc(db,'toolConfig','coachSchedule'));return s.exists()?JSON.parse(s.data().payload):{};},
+  saveCoachSchedule:(next,previous)=>fire.runTransaction(db,async t=>{const ref=fire.doc(db,'toolConfig','coachSchedule'),s=await t.get(ref);if((s.exists()?s.data().payload:'{}')!==JSON.stringify(previous))throw Error('Fahrplan wurde geändert. Neu öffnen.');t.set(ref,{payload:JSON.stringify(next)});for(const cid of ['cy','ev'])t.delete(fire.doc(db,'campaigns',cid,'travel','coach'));}),
+  watchTravel:(cid,kind,fn,err)=>fire.onSnapshot(fire.doc(db,'campaigns',cid,'travel',kind),{includeMetadataChanges:true},s=>fn(s.exists()?s.data():null,s.metadata.fromCache),err),
+  releaseTravel:(cid,kind,release,ref,schedule)=>fire.runTransaction(db,async t=>{if(!['caravan','coach'].includes(kind))throw Error('Ungültige Freigabe.');const [pub,priv]=await Promise.all([t.get(fire.doc(db,'campaigns',cid,'state','published')),t.get(fire.doc(db,'campaigns',cid,'state','private'))]);const d=pub.data(),r=priv.data()?.locationRef;if(!d||!r||!['era','year','month','day','period'].every(k=>d[k]===release[k])||!['key','x','y'].every(k=>r[k]===ref[k]))throw Error('Spielstand geändert.');if(kind==='coach'){const sc=await t.get(fire.doc(db,'toolConfig','coachSchedule'));if((sc.exists()?sc.data().payload:'{}')!==JSON.stringify(schedule))throw Error('Fahrplan geändert.');}t.set(fire.doc(db,'campaigns',cid,'travel',kind),release);}),
+  withdrawTravel:(cid,kind)=>fire.deleteDoc(fire.doc(db,'campaigns',cid,'travel',kind)),
+  save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);b.delete(fire.doc(db,'campaigns',cid,'weather','published'));for(const kind of ['caravan','coach'])b.delete(fire.doc(db,'campaigns',cid,'travel',kind));await b.commit();}
  };
 }

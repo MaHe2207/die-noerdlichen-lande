@@ -1,5 +1,7 @@
-import {mapTemplate} from './map-template.js?v=060';
-import {mapSpec,chunkId,validChunks,decodeMap,locationLabelFor,buildFrame} from './world-model.js?v=060';
+import {travelSpec} from './travel-spec.js?v=070';
+import {decodeTravel} from './travel-model.js?v=070';
+import {mapTemplate} from './map-template.js?v=070';
+import {mapSpec,chunkId,validChunks,decodeMap,locationLabelFor,buildFrame} from './world-model.js?v=070';
 const $=id=>document.getElementById(id);
 export function createWorld({getContext,notice,onChoose}){
  let epoch=0,frame=null,objects=null,importing=false;
@@ -13,8 +15,8 @@ export function createWorld({getContext,notice,onChoose}){
  catch(e){if(alive(token,c))status('Weltkarte nicht verfügbar. '+(e.message||'Verbindung prüfen.'));}finally{if(alive(token,c)){$('mapLoad').disabled=importing;$('worldImportButton').disabled=importing;}}
  }
  async function runImport(){const c=getContext(),token=++epoch,file=$('worldFile').files[0];if(importing||!isGM(c)||!c.online||!file)return;importing=true;frame?.remove();frame=null;objects=null;$('mapHost').replaceChildren();$('mapLoad').disabled=true;$('worldImportButton').disabled=true;status('Kartenpaket wird geprüft …');
- try{if(file.size>15_000_000)throw Error('Datei zu groß.');const p=JSON.parse(await file.text());if(p.format!==mapSpec.format||p.revision!==mapSpec.revision||p.sha256!==mapSpec.sha256||!validChunks(p.chunks))throw Error('Falsches Kartenpaket.');const decoded=await decodeMap(p.chunks);if(!alive(token,c))return;for(let i=0;i<mapSpec.count;i+=4){if(!alive(token,c))return;await c.api.writeMapChunks(mapSpec.revision,p.chunks.slice(i,i+4).map((payload,j)=>({id:chunkId(i+j),payload})));if(alive(token,c))status(`Import: ${Math.min(i+4,mapSpec.count)} / ${mapSpec.count}`);}
- if(alive(token,c)){render(decoded,getContext());$('worldImport').open=false;$('worldFile').value='';notice('Weltkarte importiert.');}}
+ try{if(file.size>20_000_000)throw Error('Datei zu groß.');const pack=JSON.parse(await file.text());if(pack.format!=='nl-world-travel-v1'||!pack.map||!pack.travel)throw Error('Welt- und Reisepaket auswählen.');const p=pack.map;const q=pack.travel;if(q.format!==travelSpec.format||q.revision!==travelSpec.revision||q.sha256!==travelSpec.sha256)throw Error('Falsches Reisepaket.');await decodeTravel(q.chunks);if(p.format!==mapSpec.format||p.revision!==mapSpec.revision||p.sha256!==mapSpec.sha256||!validChunks(p.chunks))throw Error('Falsches Kartenpaket.');const decoded=await decodeMap(p.chunks);if(!alive(token,c))return;for(let i=0;i<travelSpec.count;i+=4){if(!alive(token,c))return;await c.api.writeMapChunks(travelSpec.revision,q.chunks.slice(i,i+4).map((payload,j)=>({id:chunkId(i+j),payload})));}for(let i=0;i<mapSpec.count;i+=4){if(!alive(token,c))return;await c.api.writeMapChunks(mapSpec.revision,p.chunks.slice(i,i+4).map((payload,j)=>({id:chunkId(i+j),payload})));if(alive(token,c))status(`Import: ${Math.min(i+4,mapSpec.count)} / ${mapSpec.count}`);}
+ if(alive(token,c)){render(decoded,getContext());$('worldImport').open=false;$('worldFile').value='';notice('Weltkarte und Reisen importiert.');}}
  catch(e){if(alive(token,c))status('Import fehlgeschlagen. '+(e.message||'Datei erneut auswählen.'));}finally{importing=false;$('mapLoad').disabled=false;$('worldImportButton').disabled=false;}
  }
  window.addEventListener('message',e=>{const c=getContext();if(!isGM(c)||!frame||e.source!==frame.contentWindow||e.data?.type!=='nl-map-location-v1'||!objects)return;try{const r=e.data.location;const label=locationLabelFor(r,objects);onChoose({key:r.key,x:r.x,y:r.y},label);}catch{notice('Kartenpunkt ungültig.',true);}});
