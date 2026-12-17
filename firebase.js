@@ -11,6 +11,14 @@ export async function connect(){
   logout:()=>auth.signOut(a),
   profile:(uid,fn,err)=>fire.onSnapshot(fire.doc(db,'users',uid),{includeMetadataChanges:true},s=>fn(s.exists()?s.data():null,s.metadata.fromCache),err),
   state:(cid,kind,fn,err)=>fire.onSnapshot(fire.doc(db,'campaigns',cid,'state',kind),{includeMetadataChanges:true},s=>fn(s.exists()?s.data():null,s.metadata.fromCache),err),
+  catalogList:async(kind)=>(await fire.getDocsFromServer(fire.query(fire.collection(db,'catalogIndex'),fire.where('kind','==',kind)))).docs.map(s=>({key:s.id,...s.data()})),
+  catalogIndex:async(key)=>{const s=await fire.getDocFromServer(fire.doc(db,'catalogIndex',key));return s.exists()?{key:s.id,...s.data()}:null;},
+  catalogDetail:async(key)=>{const s=await fire.getDocFromServer(fire.doc(db,'catalogDetails',key));return s.exists()?s.data():null;},
+  players:async(cid)=>(await fire.getDocsFromServer(fire.query(fire.collection(db,'users'),fire.where('campaignId','==',cid)))).docs.map(s=>({uid:s.id,...s.data()})).filter(p=>p.active===true&&p.role==='player'),
+  watchKeys:(path,fn,err)=>fire.onSnapshot(fire.collection(db,...path),{includeMetadataChanges:true},s=>fn(s.docs.map(d=>d.id),s.metadata.fromCache),err),
+  hasKey:async(path,key)=>(await fire.getDocFromServer(fire.doc(db,...path,key))).exists(),
+  toggleKey:async(path,key,on)=>{const ref=fire.doc(db,...path,key);if(on)await fire.setDoc(ref,{enabled:true});else await fire.deleteDoc(ref);},
+  importRows:async(rows)=>{const b=fire.writeBatch(db);for(const r of rows){b.set(fire.doc(db,'catalogIndex',r.key),r.index);b.set(fire.doc(db,'catalogDetails',r.key),r.detail);}await b.commit();},
   save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);await b.commit();}
  };
 }
