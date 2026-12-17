@@ -1,9 +1,9 @@
 // Nur öffentliche App-Dateien. Keine Firebase-Anfragen, privaten Daten oder Bilder der Kompendien.
 const PREFIX = 'noerdliche-lande-shell-';
-const CACHE = PREFIX + '0.2.1';
+const CACHE = PREFIX + '0.3.0';
 const root = new URL('./', self.location.href);
 const url = path => new URL(path, root).href;
-const files = ['index.html','style.css?v=021','app.js?v=021','model.js?v=021','firebase.js?v=021','config.js?v=021','catalog.js?v=021','catalog-model.js?v=021','pwa.js?v=021','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable.png'];
+const files = ['index.html','style.css?v=030','app.js?v=030','model.js?v=030','firebase.js?v=030','config.js?v=030','catalog.js?v=030','catalog-model.js?v=030','tools.js?v=030','tools-model.js?v=030','pwa.js?v=030','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable.png'];
 const allowed = new Set(files.map(url));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(files.map(path => new Request(url(path), {cache:'reload'})))));

@@ -1,4 +1,4 @@
-import {firebaseConfig} from './config.js?v=021';
+import {firebaseConfig} from './config.js?v=030';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -19,6 +19,11 @@ export async function connect(){
   hasKey:async(path,key)=>(await fire.getDocFromServer(fire.doc(db,...path,key))).exists(),
   toggleKey:async(path,key,on)=>{const ref=fire.doc(db,...path,key);if(on)await fire.setDoc(ref,{enabled:true});else await fire.deleteDoc(ref);},
   importRows:async(rows)=>{const b=fire.writeBatch(db);for(const r of rows){b.set(fire.doc(db,'catalogIndex',r.key),r.index);b.set(fire.doc(db,'catalogDetails',r.key),r.detail);}await b.commit();},
+  groups:async(cid)=>(await fire.getDocsFromServer(fire.collection(db,'campaigns',cid,'encounters'))).docs.map(s=>({id:s.id,...JSON.parse(s.data().payload)})),
+  saveGroup:async(cid,id,data)=>{const ref=id?fire.doc(db,'campaigns',cid,'encounters',id):fire.doc(fire.collection(db,'campaigns',cid,'encounters'));await fire.setDoc(ref,{payload:JSON.stringify(data)});return ref.id;},
+  deleteGroup:(cid,id)=>fire.deleteDoc(fire.doc(db,'campaigns',cid,'encounters',id)),
+  merchantConfig:async()=>{const s=await fire.getDocFromServer(fire.doc(db,'toolConfig','merchant'));return s.exists()?JSON.parse(s.data().payload):null;},
+  saveMerchantConfig:c=>fire.setDoc(fire.doc(db,'toolConfig','merchant'),{payload:JSON.stringify(c)}),
   save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);await b.commit();}
  };
 }
