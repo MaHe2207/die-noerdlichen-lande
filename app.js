@@ -1,6 +1,6 @@
-import {connect} from './firebase.js?v=02';
-import {createCatalog} from './catalog.js?v=02';
-import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js';
+import {connect} from './firebase.js?v=021';
+import {createCatalog} from './catalog.js?v=021';
+import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=021';
 const $=id=>document.getElementById(id);let api,mode='player',uid=null,profile=null,cid=null,published=null,privateState=null,profileStop=null,stateStops=[],generation=0,selection=0,verified=false,cache=true,busy=false,profileCache=true;
 const setText=(id,text)=>{$(id).textContent=text;};const hidden=(id,value)=>{$(id).hidden=value;};
 function notice(text='',error=false){setText('notice',text);hidden('notice',!text);$('notice').classList.toggle('error',error);}

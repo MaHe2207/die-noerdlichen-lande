@@ -1,4 +1,4 @@
-import {kinds,prepareImport,visibleKeys,filterRows,validImage} from './catalog-model.js?v=02';
+import {kinds,prepareImport,visibleKeys,filterRows,validImage} from './catalog-model.js?v=021';
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function btn(text,fn,cls='secondary'){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
