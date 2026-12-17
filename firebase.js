@@ -1,4 +1,4 @@
-import {firebaseConfig} from './config.js?v=070';
+import {firebaseConfig} from './config.js?v=071';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';

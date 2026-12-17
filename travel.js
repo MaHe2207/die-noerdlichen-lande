@@ -1,7 +1,7 @@
-import {travelSpec} from './travel-spec.js?v=070';
-import {decodeTravel,drawCaravans,countRange,probabilities,validSchedule,parseDepartures,departureLabel,coachRows,nextDepartures,publicRows,validPublicRows,dateOnly,sameDate,publicRoute} from './travel-model.js?v=070';
-import {chunkId} from './world-model.js?v=070';
-import {validDate,dateLabel} from './model.js?v=070';
+import {travelSpec} from './travel-spec.js?v=071';
+import {decodeTravel,drawCaravans,countRange,probabilities,validSchedule,parseDepartures,departureLabel,coachRows,nextDepartures,publicRows,validPublicRows,dateOnly,sameDate,publicRoute} from './travel-model.js?v=071';
+import {chunkId} from './world-model.js?v=071';
+import {validDate,dateLabel} from './model.js?v=071';
 const $=id=>document.getElementById(id),el=(tag,text)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;return a;};
 const num=x=>Number(x).toLocaleString('de-DE',{maximumFractionDigits:1});
 function options(id,rows){$(id).replaceChildren(...rows.map(([v,t])=>{const a=el('option',t);a.value=v;return a;}));}

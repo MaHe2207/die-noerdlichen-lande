@@ -1,12 +1,12 @@
-import {createTravel,renderPublicTravel} from './travel.js?v=070';
-import {createWeather,renderWeather} from './weather.js?v=070';
-import {sameDate} from './weather-model.js?v=070';
-import {createWorld} from './world.js?v=070';
-import {createLoot} from './loot.js?v=070';
-import {createTools} from './tools.js?v=070';
-import {connect} from './firebase.js?v=070';
-import {createCatalog} from './catalog.js?v=070';
-import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=070';
+import {createTravel,renderPublicTravel} from './travel.js?v=071';
+import {createWeather,renderWeather} from './weather.js?v=071';
+import {sameDate} from './weather-model.js?v=071';
+import {createWorld} from './world.js?v=071';
+import {createLoot} from './loot.js?v=071';
+import {createTools} from './tools.js?v=071';
+import {connect} from './firebase.js?v=071';
+import {createCatalog} from './catalog.js?v=071';
+import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=071';
 const $=id=>document.getElementById(id);let api,mode='player',uid=null,profile=null,cid=null,published=null,privateState=null,profileStop=null,stateStops=[],generation=0,selection=0,verified=false,cache=true,busy=false,profileCache=true,draftLocationRef=null,weatherPublished=null,caravanPublished=null,coachPublished=null;
 const setText=(id,text)=>{$(id).textContent=text;};const hidden=(id,value)=>{$(id).hidden=value;};
 function notice(text='',error=false){setText('notice',text);hidden('notice',!text);$('notice').classList.toggle('error',error);}
