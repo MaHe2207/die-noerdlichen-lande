@@ -1,4 +1,4 @@
-import {firebaseConfig} from './config.js?v=030';
+import {firebaseConfig} from './config.js?v=040';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -24,6 +24,8 @@ export async function connect(){
   deleteGroup:(cid,id)=>fire.deleteDoc(fire.doc(db,'campaigns',cid,'encounters',id)),
   merchantConfig:async()=>{const s=await fire.getDocFromServer(fire.doc(db,'toolConfig','merchant'));return s.exists()?JSON.parse(s.data().payload):null;},
   saveMerchantConfig:c=>fire.setDoc(fire.doc(db,'toolConfig','merchant'),{payload:JSON.stringify(c)}),
+  lootConfig:async()=>{const s=await fire.getDocFromServer(fire.doc(db,'toolConfig','loot'));return s.exists()?JSON.parse(s.data().payload):null;},
+  saveLootConfig:c=>fire.setDoc(fire.doc(db,'toolConfig','loot'),{payload:JSON.stringify(c)}),
   save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);await b.commit();}
  };
 }

@@ -1,7 +1,8 @@
-import {createTools} from './tools.js?v=030';
-import {connect} from './firebase.js?v=030';
-import {createCatalog} from './catalog.js?v=030';
-import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=030';
+import {createLoot} from './loot.js?v=040';
+import {createTools} from './tools.js?v=040';
+import {connect} from './firebase.js?v=040';
+import {createCatalog} from './catalog.js?v=040';
+import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=040';
 const $=id=>document.getElementById(id);let api,mode='player',uid=null,profile=null,cid=null,published=null,privateState=null,profileStop=null,stateStops=[],generation=0,selection=0,verified=false,cache=true,busy=false,profileCache=true;
 const setText=(id,text)=>{$(id).textContent=text;};const hidden=(id,value)=>{$(id).hidden=value;};
 function notice(text='',error=false){setText('notice',text);hidden('notice',!text);$('notice').classList.toggle('error',error);}
@@ -10,14 +11,15 @@ function formOptions(){for(let n=1;n<=24;n++)$('day').append(option(n,n));months
 function roleMode(v){mode=v;hidden('playerFields',v!=='player');hidden('gmFields',v!=='gm');hidden('resetPassword',v!=='gm');$('playerTab').setAttribute('aria-pressed',String(v==='player'));$('gmTab').setAttribute('aria-pressed',String(v==='gm'));$('password').value='';$('code').value='';}
 const context=()=>({api,uid,profile,cid,verified,online:navigator.onLine&&!profileCache});
 const tools=createTools({getContext:context,notice});
+const loot=createLoot({getContext:context,notice});
 const catalog=createCatalog({getContext:context,notice,onAddMonster:(key,detail)=>{view('encounter');hidden('rollPanel',true);tools.openGroups('',{key,detail});}});
-function view(v){if((v==='encounter'||v==='merchant')&&(!verified||profile?.role!=='gm'))return;tools.clear(true);if(v==='catalog'){if(!verified||!profile||!cid)return;catalog.open();}else catalog.close();hidden('catalog',v!=='catalog');hidden('merchantPanel',v!=='merchant');$('catalogNav').classList.toggle('nav-active',v==='catalog'||v==='merchant');hidden('overview',v!=='overview');hidden('encounter',v!=='encounter');hidden('rollPanel',false);$('overviewNav').classList.toggle('nav-active',v==='overview');$('encounterNav').classList.toggle('nav-active',v==='encounter');if(v==='merchant')tools.openMerchant();}
+function view(v){if((v==='encounter'||v==='merchant')&&(!verified||profile?.role!=='gm'))return;loot.close();tools.clear(true);if(v==='catalog'){if(!verified||!profile||!cid)return;catalog.open();}else catalog.close();hidden('catalog',v!=='catalog');hidden('merchantPanel',v!=='merchant');$('catalogNav').classList.toggle('nav-active',v==='catalog'||v==='merchant');hidden('overview',v!=='overview');hidden('encounter',v!=='encounter');hidden('rollPanel',false);$('overviewNav').classList.toggle('nav-active',v==='overview');$('encounterNav').classList.toggle('nav-active',v==='encounter');if(v==='merchant')tools.openMerchant();}
 function resetRoll(){$('prepareRoll').disabled=true;setText('rollNumber','—');setText('rollName','Begegnung auswürfeln');}
 function renderWeights(){const body=$('weights');body.replaceChildren();for(const r of encounterTable($('profile').value)){const tr=document.createElement('tr');for(const val of [r.start===r.end?String(r.start):`${r.start}–${r.end}`,r.name,r.weight+' %']){const td=document.createElement('td');td.textContent=val;tr.append(td);}body.append(tr);}resetRoll();}
 function canWrite(){return !!(uid&&profile?.role==='gm'&&cid&&verified&&!profileCache&&!cache&&navigator.onLine&&!busy);}
 function syncButtons(){const enabled=canWrite();$('editToggle').disabled=!enabled;$('saveState').disabled=!enabled;$('nextPeriod').disabled=!enabled;for(const e of $('stateForm').querySelectorAll('input,select'))e.disabled=!enabled;$('campaign').disabled=busy;}
 function showState(){setText('dateDisplay',dateLabel(published));setText('dayDisplay',weekday(published));setText('periodDisplay',periodLabel(published));setText('placeDisplay',published?.locationLabel||'Nicht freigegeben');setText('secretPlaceDisplay',privateState?.locationPrivate||'Nicht festgelegt');syncButtons();}
-function stopStates(){tools.clear();catalog.close();selection++;for(const fn of stateStops)fn();stateStops=[];published=null;privateState=null;cache=true;hidden('stateForm',true);$('stateForm').reset();resetRoll();showState();}
+function stopStates(){loot.close();tools.clear();catalog.close();selection++;for(const fn of stateStops)fn();stateStops=[];published=null;privateState=null;cache=true;hidden('stateForm',true);$('stateForm').reset();resetRoll();showState();}
 function clearSession(){generation++;if(profileStop)profileStop();profileStop=null;stopStates();uid=null;profile=null;cid=null;verified=false;profileCache=true;busy=false;$('campaign').replaceChildren();hidden('portal',true);hidden('headerControls',true);hidden('login',false);hidden('privateLocation',true);hidden('gmActions',true);hidden('encounterNav',true);hidden('catalogNav',true);$('email').value='';$('password').value='';$('code').value='';syncButtons();}
 function loginError(){notice('Anmeldung fehlgeschlagen. Zugangsdaten prüfen.',true);}
 function revoke(){clearSession();notice('Zugang nicht freigegeben.',true);api.logout().catch(()=>{});}
@@ -34,7 +36,7 @@ $('editToggle').onclick=()=>{if(!canWrite())return;fillDate(validDate(published)
 $('cancelEdit').onclick=()=>hidden('stateForm',true);$('nextPeriod').onclick=()=>{try{fillDate(advance(readForm()));notice('');}catch(e){notice(e.message,true);}};
 $('stateForm').onsubmit=async e=>{e.preventDefault();if(!canWrite())return;const marker=selection;try{const data=splitState(readForm(),$('publicPlace').value,$('secretPlace').value);busy=true;syncButtons();await api.save(cid,data);if(marker===selection){hidden('stateForm',true);notice('Gespeichert.');}}catch{if(marker===selection)notice('Speichern fehlgeschlagen. Verbindung und Eingaben prüfen.',true);}finally{busy=false;syncButtons();}};
 $('profile').onchange=renderWeights;$('rollButton').onclick=()=>{if(!verified||profile?.role!=='gm')return;const roll=rollD100();setText('rollNumber',String(roll));setText('rollName',encounterFor($('profile').value,roll).name);$('prepareRoll').disabled=false;};
-$('rollMode').onclick=()=>{tools.clear(true);hidden('rollPanel',false);};$('groupsMode').onclick=()=>{hidden('rollPanel',true);tools.openGroups();};$('prepareRoll').onclick=()=>{hidden('rollPanel',true);tools.openGroups($('rollName').textContent);};$('merchantNav').onclick=()=>view('merchant');$('merchantBack').onclick=()=>view('catalog');
+$('rollMode').onclick=()=>{loot.close();tools.clear(true);hidden('rollPanel',false);};$('groupsMode').onclick=()=>{loot.close();hidden('rollPanel',true);tools.openGroups();};$('prepareRoll').onclick=()=>{loot.close();hidden('rollPanel',true);tools.openGroups($('rollName').textContent);};$('lootMode').onclick=()=>{if(!verified||profile?.role!=='gm')return;tools.clear(true);hidden('rollPanel',true);loot.open();};$('merchantNav').onclick=()=>view('merchant');$('merchantBack').onclick=()=>view('catalog');
 window.addEventListener('offline',offlineNotice);window.addEventListener('online',offlineNotice);
 formOptions();renderWeights();roleMode('player');$('loginButton').disabled=true;
 try{api=await connect();$('loginButton').disabled=false;api.onUser(startUser);}catch(e){notice(e.message==='Einrichtung erforderlich'?'Einrichtung erforderlich.':'Verbindung nicht verfügbar.',true);}
