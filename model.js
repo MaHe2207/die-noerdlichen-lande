@@ -1,3 +1,4 @@
+import {validLocationRef} from './world-model.js?v=050';
 export const campaigns = Object.freeze({cy:'Crixus & Yuna',ev:'Elowen & Vaelindra'});
 export const months = ['Tauzeit','Knospenzeit','Blütenzeit','Heuzeit','Hochsonne','Reifezeit','Kelterzeit','Laubzeit','Nebelzeit','Frostzeit'];
 export const weekdays = ['Lichttag','Erdtag','Wegtag','Werkstag','Wachtag','Stilltag'];
@@ -10,7 +11,7 @@ export function weekday(d){return validDate(d)?weekdays[(d.day-1)%6]:'';}
 export function periodLabel(d){return validDate(d)?periods[d.period]:'Nicht festgelegt';}
 export function playerCredentials(code){const m=code.trim().match(/^([a-z0-9][a-z0-9-]{2,31})\.([A-Za-z0-9_-]{20,128})$/);if(!m)throw new Error('Zugangscode ungültig.');return {email:`${m[1]}@spieler.invalid`,password:m[2]};}
 export function allowedCampaigns(profile){if(!profile||profile.active!==true)return [];if(profile.role==='gm')return Object.keys(campaigns);if(profile.role!=='player'||!Object.hasOwn(campaigns,profile.campaignId)||typeof profile.characterId!=='string'||!profile.characterId)return [];return [profile.campaignId];}
-export function splitState(d,publicPlace,secretPlace){if(!validDate(d))throw new Error('Datum ungültig.');const locationLabel=publicPlace.trim(),locationPrivate=secretPlace.trim();if(locationLabel.length>160||locationPrivate.length>240)throw new Error('Ortsbezeichnung zu lang.');return {published:{era:d.era,year:d.year,month:d.month,day:d.day,period:d.period,locationLabel},private:{locationPrivate}};}
+export function splitState(d,publicPlace,secretPlace,locationRef=null){if(!validDate(d))throw new Error('Datum ungültig.');const locationLabel=publicPlace.trim(),locationPrivate=secretPlace.trim();if(locationLabel.length>160||locationPrivate.length>240)throw new Error('Ortsbezeichnung zu lang.');return {published:{era:d.era,year:d.year,month:d.month,day:d.day,period:d.period,locationLabel},private:{locationPrivate,...(validLocationRef(locationRef)?{locationRef:{key:locationRef.key,x:locationRef.x,y:locationRef.y}}:{})}};}
 // Quellen: Begegnungsgenerator.html; APP-001.0.2-E01/E02. Projektregel, nicht SRD.
 const names=['Nichts','Räuber Lager','Rebellen Lager','Kultisten Lager','Monster Lager','Räuber Angriff','Rebellen Angriff','Kultisten Angriff','Monster Angriff','Bundesorganisation','Gräfliche Organisation','Städtische Organisation','Unternehmen','Postkutsche','Händler','Adeliger mit Gefolgschaft','Reisendengruppe','Einzelner Reisender gut','Einzelner Reisender böse'];
 const base=[38,2,2,2,10,2,2,2,10,3,4,2,3,4,4,1,3,3,3];

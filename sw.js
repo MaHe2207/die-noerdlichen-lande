@@ -1,9 +1,9 @@
 // Nur öffentliche App-Dateien. Keine Firebase-Anfragen, privaten Daten oder Bilder der Kompendien.
 const PREFIX = 'noerdliche-lande-shell-';
-const CACHE = PREFIX + '0.4.0';
+const CACHE = PREFIX + '0.5.0';
 const root = new URL('./', self.location.href);
 const url = path => new URL(path, root).href;
-const files = ['index.html','style.css?v=040','app.js?v=040','model.js?v=040','firebase.js?v=040','config.js?v=040','catalog.js?v=040','catalog-model.js?v=040','tools.js?v=040','tools-model.js?v=040','loot.js?v=040','loot-model.js?v=040','pwa.js?v=040','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable.png'];
+const files = ['index.html','style.css?v=050','app.js?v=050','model.js?v=050','firebase.js?v=050','config.js?v=050','catalog.js?v=050','catalog-model.js?v=050','tools.js?v=050','tools-model.js?v=050','loot.js?v=050','loot-model.js?v=050','world.js?v=050','world-model.js?v=050','map-template.js?v=050','pwa.js?v=050','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','icon-maskable.png'];
 const allowed = new Set(files.map(url));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(files.map(path => new Request(url(path), {cache:'reload'})))));
