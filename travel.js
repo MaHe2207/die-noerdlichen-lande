@@ -1,8 +1,8 @@
-import {importPendulum} from './coach-model.js?v=074';
-import {travelSpec} from './travel-spec.js?v=074';
-import {decodeTravel,drawCaravans,countRange,probabilities,validSchedule,parseDepartures,departureLabel,coachRows,nextDepartures,publicRows,validPublicRows,dateOnly,sameDate,publicRoute,fareLabel,fareSilver} from './travel-model.js?v=074';
-import {chunkId} from './world-model.js?v=074';
-import {validDate,dateLabel} from './model.js?v=074';
+import {importPendulum} from './coach-model.js?v=080';
+import {travelSpec} from './travel-spec.js?v=080';
+import {decodeTravel,drawCaravans,countRange,probabilities,validSchedule,parseDepartures,departureLabel,coachRows,nextDepartures,publicRows,validPublicRows,dateOnly,sameDate,publicRoute,fareLabel,fareSilver} from './travel-model.js?v=080';
+import {chunkId} from './world-model.js?v=080';
+import {validDate,dateLabel} from './model.js?v=080';
 const $=id=>document.getElementById(id),el=(tag,text)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;return a;};
 const num=x=>Number(x).toLocaleString('de-DE',{maximumFractionDigits:1});
 function options(id,rows){$(id).replaceChildren(...rows.map(([v,t])=>{const a=el('option',t);a.value=v;return a;}));}
