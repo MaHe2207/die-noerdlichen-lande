@@ -1,5 +1,5 @@
-import {tables,values,validLootConfig,drawLoot,countValues,countMagic,format,lootText} from './loot-model.js?v=072';
-import {renderEntry} from './catalog.js?v=072';
+import {tables,values,validLootConfig,drawLoot,countValues,countMagic,format,lootText} from './loot-model.js?v=074';
+import {renderEntry} from './catalog.js?v=074';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const opt=(v,text)=>{const n=el('option',text);n.value=v;return n;};

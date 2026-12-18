@@ -1,5 +1,5 @@
-import {validDate} from './model.js?v=072';
-import {validLocationRef} from './world-model.js?v=072';
+import {validDate} from './model.js?v=074';
+import {validLocationRef} from './world-model.js?v=074';
 export const PREC=['Trocken','Leichter Regen','Regen','Starker Regen','Leichter Schneefall','Schneefall','Starker Schneefall','Gewitter','Hagel','Nebel','Sandsturm'];
 export const CLOUD=['Klar','Leicht bewölkt','Bewölkt','Bedeckt'];
 export const WIND=['Windstill','Leichter Wind','Mäßiger Wind','Starker Wind','Sturm','Schwerer Sturm'];
