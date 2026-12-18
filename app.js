@@ -1,12 +1,12 @@
-import {createTravel,renderPublicTravel} from './travel.js?v=071';
-import {createWeather,renderWeather} from './weather.js?v=071';
-import {sameDate} from './weather-model.js?v=071';
-import {createWorld} from './world.js?v=071';
-import {createLoot} from './loot.js?v=071';
-import {createTools} from './tools.js?v=071';
-import {connect} from './firebase.js?v=071';
-import {createCatalog} from './catalog.js?v=071';
-import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=071';
+import {createTravel,renderPublicTravel} from './travel.js?v=072';
+import {createWeather,renderWeather} from './weather.js?v=072';
+import {sameDate} from './weather-model.js?v=072';
+import {createWorld} from './world.js?v=072';
+import {createLoot} from './loot.js?v=072';
+import {createTools} from './tools.js?v=072';
+import {connect} from './firebase.js?v=072';
+import {createCatalog} from './catalog.js?v=072';
+import {campaigns,months,periods,validDate,advance,dateLabel,weekday,periodLabel,playerCredentials,allowedCampaigns,splitState,encounterTable,encounterFor,rollD100} from './model.js?v=072';
 const $=id=>document.getElementById(id);let api,mode='player',uid=null,profile=null,cid=null,published=null,privateState=null,profileStop=null,stateStops=[],generation=0,selection=0,verified=false,cache=true,busy=false,profileCache=true,draftLocationRef=null,weatherPublished=null,caravanPublished=null,coachPublished=null;
 const setText=(id,text)=>{$(id).textContent=text;};const hidden=(id,value)=>{$(id).hidden=value;};
 function notice(text='',error=false){setText('notice',text);hidden('notice',!text);$('notice').classList.toggle('error',error);}
@@ -27,7 +27,7 @@ function canWrite(){return !!(uid&&profile?.role==='gm'&&cid&&verified&&!profile
 function syncButtons(){const enabled=canWrite();$('editToggle').disabled=!enabled;$('saveState').disabled=!enabled;$('nextPeriod').disabled=!enabled;for(const e of $('stateForm').querySelectorAll('input,select'))e.disabled=!enabled;$('campaign').disabled=busy;}
 function showWeather(){renderWeather($('publicWeather'),sameDate(weatherPublished,published)?weatherPublished.weather:null);}
 function showTravel(){renderPublicTravel($('publicCaravan'),caravanPublished,published,'caravan');renderPublicTravel($('publicCoach'),coachPublished,published,'coach');}
-function showState(){setText('dateDisplay',dateLabel(published));setText('dayDisplay',weekday(published));setText('periodDisplay',periodLabel(published));setText('placeDisplay',published?.locationLabel||'Nicht freigegeben');setText('secretPlaceDisplay',privateState?.locationPrivate||'Nicht festgelegt');showWeather();showTravel();travel.refresh();weather.refresh();syncButtons();}
+function showState(){setText('dateDisplay',dateLabel(published));setText('dayDisplay',weekday(published));setText('periodDisplay',periodLabel(published));setText('placeDisplay',published?.locationLabel||'Nicht freigegeben');setText('secretPlaceDisplay',privateState?.locationPrivate||'Nicht festgelegt');showWeather();showTravel();travel.refresh();weather.refresh();world.refresh();syncButtons();}
 function stopStates(){world.close();travel.close();weather.close(true);weatherPublished=null;caravanPublished=null;coachPublished=null;draftLocationRef=null;loot.close();tools.clear();catalog.close();selection++;for(const fn of stateStops)fn();stateStops=[];published=null;privateState=null;cache=true;hidden('stateForm',true);$('stateForm').reset();resetRoll();showState();}
 function clearSession(){generation++;if(profileStop)profileStop();profileStop=null;stopStates();uid=null;profile=null;cid=null;verified=false;profileCache=true;busy=false;$('campaign').replaceChildren();hidden('portal',true);hidden('headerControls',true);hidden('login',false);hidden('privateLocation',true);hidden('gmActions',true);hidden('encounterNav',true);hidden('worldNav',true);hidden('weatherLink',true);hidden('catalogNav',true);$('email').value='';$('password').value='';$('code').value='';syncButtons();}
 function loginError(){notice('Anmeldung fehlgeschlagen. Zugangsdaten prüfen.',true);}
