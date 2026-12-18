@@ -1,9 +1,9 @@
-import {prepareCoachMap,coachPositions} from './coach-model.js?v=080';
-import {validDate,dateLabel} from './model.js?v=080';
-import {travelSpec} from './travel-spec.js?v=080';
-import {decodeTravel} from './travel-model.js?v=080';
-import {mapTemplate} from './map-template.js?v=080';
-import {mapSpec,chunkId,validChunks,decodeMap,locationLabelFor,buildFrame} from './world-model.js?v=080';
+import {prepareCoachMap,coachPositions} from './coach-model.js?v=090';
+import {validDate,dateLabel} from './model.js?v=090';
+import {travelSpec} from './travel-spec.js?v=090';
+import {decodeTravel} from './travel-model.js?v=090';
+import {mapTemplate} from './map-template.js?v=090';
+import {mapSpec,chunkId,validChunks,decodeMap,locationLabelFor,buildFrame} from './world-model.js?v=090';
 const $=id=>document.getElementById(id);
 export function createWorld({getContext,notice,onChoose}){
  let epoch=0,frame=null,objects=null,importing=false,coachLines=[],dateStamp="";

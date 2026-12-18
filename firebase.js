@@ -1,5 +1,6 @@
-import {validPrivate,decodeSnapshot,applyRelease,validateSnapshot,eligible,imageOk,keyOk} from './story-model.js?v=080';
-import {firebaseConfig} from './config.js?v=080';
+import {validPrivate,decodeSnapshot,applyRelease,validateSnapshot,eligible,imageOk,keyOk} from './story-model.js?v=090';
+import {selection,includesStory,validBackupEntry} from './backup-model.js?v=090';
+import {firebaseConfig} from './config.js?v=090';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -48,6 +49,35 @@ export async function connect(){
   importStory:({id,entry,images})=>fire.runTransaction(db,async t=>{if(!keyOk(id)||!validPrivate(entry)||entry.scope!=='unassigned'||images.some(i=>!keyOk(i.id)||!imageOk(i.data)))throw Error('Ungültiger Import.');const ref=fire.doc(db,'storyPrivate',id);if((await t.get(ref)).exists())return false;for(const im of images)t.set(fire.doc(db,'storyImages',im.id),{data:im.data});t.set(ref,{payload:JSON.stringify(entry)});return true;}),
   saveStory:(id,entry,old,images)=>fire.runTransaction(db,async t=>{if(!keyOk(id)||!validPrivate(entry)||images.some(i=>!keyOk(i.id)||!imageOk(i.data)))throw Error('Ungültiger Eintrag.');const ref=fire.doc(db,'storyPrivate',id);const s=await t.get(ref);if((s.exists()?s.data().payload:null)!==old)throw Error('Eintrag wurde geändert. Neu öffnen.');const snaps=await Promise.all(['cy','ev'].map(c=>t.get(fire.doc(db,'campaigns',c,'story','published'))));for(let i=0;i<2;i++){const c=['cy','ev'][i],d=decodeSnapshot(snaps[i].exists()?snaps[i].data():null);if(!eligible(entry,c)&&(d.entries.some(e=>e.id===id)||d.edges.some(e=>e.id===id)))throw Error('Zuerst Freigabe der anderen Kampagne aufheben.');}for(const im of images)t.set(fire.doc(db,'storyImages',im.id),{data:im.data});t.set(ref,{payload:JSON.stringify(entry)});}),
   releaseStory:(cid,id,old,choice)=>fire.runTransaction(db,async t=>{const ref=fire.doc(db,'campaigns',cid,'story','published'),source=await t.get(fire.doc(db,'storyPrivate',id)),s=await t.get(ref);if(!source.exists()||source.data().payload!==old)throw Error('Eintrag wurde geändert. Neu öffnen.');const next=applyRelease(decodeSnapshot(s.exists()?s.data():null),id,JSON.parse(old),choice,cid);t.set(ref,validateSnapshot(next));return next;}),
+  backupProject:firebaseConfig.projectId,
+  exportBackup:async(scope,selected,check)=>{
+   selection(scope,selected);const out={},cids=scope==='all'?['cy','ev']:[scope];
+   const ensure=()=>{if(!check())throw Error('Sicherung abgebrochen.');};
+   const get=async(...path)=>{ensure();const s=await fire.getDocFromServer(fire.doc(db,...path));ensure();return s.exists()?s.data():null;};
+   const list=async(...path)=>{ensure();const s=await fire.getDocsFromServer(fire.collection(db,...path));ensure();return s.docs.map(d=>({id:d.id,data:d.data()}));};
+   for(const module of selected){ensure();if(module==='story'){
+    const entries=(await list('storyPrivate')).map(r=>({id:r.id,entry:JSON.parse(r.data.payload)})).filter(r=>includesStory(r.entry,scope));
+    const published=[];for(const cid of cids)published.push({cid,data:await get('campaigns',cid,'story','published')});
+    const keys=new Set([...entries.flatMap(r=>r.entry.images),...published.flatMap(r=>r.data?.imageKeys??[])]),images=[];
+    for(const id of keys){const im=await get('storyImages',id);if(!im)throw Error('Ein referenziertes Storybild fehlt.');images.push({id,data:im.data});}out.story={entries,images,published};
+   }else if(module==='campaign'){
+    const users=await list('users');out.campaign=[];for(const cid of cids){const docs={};for(const [kind,id] of [['state','private'],['state','published'],['weather','events'],['weather','published'],['travel','caravan'],['travel','coach']])docs[kind+'/'+id]=await get('campaigns',cid,kind,id);const grants=[];for(const u of users.filter(u=>u.data.campaignId===cid))grants.push({uid:u.id,entries:await list('campaigns',cid,'playerGrants',u.id,'entries')});out.campaign.push({cid,docs,encounters:await list('campaigns',cid,'encounters'),groupItems:await list('campaigns',cid,'groupItems'),grants});}
+   }else if(module==='catalog'){out.catalog=[];for(const r of await list('catalogIndex')){const detail=await get('catalogDetails',r.id);if(!detail)throw Error('Ein Katalogdetail fehlt.');out.catalog.push({...r,detail});}
+   }else if(module==='config'){out.config={};for(const k of ['merchant','loot','weather','coachSchedule'])out.config[k]=await get('toolConfig',k);}
+   else if(module==='gis'){out.gis={};for(const rev of ['r10-map-v04','r10-travel-v02'])out.gis[rev]=await list('mapData',rev,'chunks');}}
+   ensure();return out;
+  },
+  restoreBackupStory:({id,entry,images})=>fire.runTransaction(db,async t=>{
+   if(!keyOk(id)||!validBackupEntry(entry)||images.length!==entry.images.length||new Set(images.map(im=>im.id)).size!==images.length||images.some(im=>!keyOk(im.id)||!imageOk(im.data)||!entry.images.includes(im.id)))throw Error('Ungültiger Storyeintrag.');
+   const ref=fire.doc(db,'storyPrivate',id);if((await t.get(ref)).exists())return 'exists';
+   if(entry.kind==='relation'){for(const k of [entry.from,entry.to]){const s=await t.get(fire.doc(db,'storyPrivate',k)),e=s.exists()?JSON.parse(s.data().payload):null;if(!e||e.kind==='relation'||!(e.scope===entry.scope||(['cy','ev'].includes(entry.scope)&&e.scope==='world')))return 'dependency';}}
+   const snaps=await Promise.all(images.map(im=>t.get(fire.doc(db,'storyImages',im.id))));
+   if(snaps.some((s,i)=>s.exists()&&s.data().data!==images[i].data))return 'image-conflict';
+   // Keine Publikationen schreiben. Auch verwaiste Freigaben dürfen durch Import nicht neue Bilder sichtbar machen.
+   const pubs=await Promise.all(['cy','ev'].map(c=>t.get(fire.doc(db,'campaigns',c,'story','published'))));
+   for(const p of pubs){if(!p.exists())continue;const d=decodeSnapshot(p.data());if(d.entries.some(e=>e.id===id)||d.edges.some(e=>e.id===id)||images.some((im,i)=>!snaps[i].exists()&&p.data().imageKeys.includes(im.id)))return 'release-conflict';}
+   for(let i=0;i<images.length;i++)if(!snaps[i].exists())t.set(fire.doc(db,'storyImages',images[i].id),{data:images[i].data});t.set(ref,{payload:JSON.stringify(entry)});return 'added';
+  }),
   save:async(cid,parts)=>{const b=fire.writeBatch(db);b.set(fire.doc(db,'campaigns',cid,'state','published'),parts.published);b.set(fire.doc(db,'campaigns',cid,'state','private'),parts.private);b.delete(fire.doc(db,'campaigns',cid,'weather','published'));for(const kind of ['caravan','coach'])b.delete(fire.doc(db,'campaigns',cid,'travel',kind));await b.commit();}
  };
 }
