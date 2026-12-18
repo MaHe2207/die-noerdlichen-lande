@@ -1,4 +1,4 @@
-import {validLocationRef} from './world-model.js?v=091';
+import {validLocationRef} from './world-model.js?v=092';
 export const campaigns = Object.freeze({cy:'Crixus & Yuna',ev:'Elowen & Vaelindra'});
 export const months = ['Tauzeit','Knospenzeit','Blütenzeit','Heuzeit','Hochsonne','Reifezeit','Kelterzeit','Laubzeit','Nebelzeit','Frostzeit'];
 export const weekdays = ['Lichttag','Erdtag','Wegtag','Werkstag','Wachtag','Stilltag'];

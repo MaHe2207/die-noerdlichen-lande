@@ -1,7 +1,10 @@
-import {restorePaths,restoreValues,classifyRestore,restoreDependencies,dependenciesOk} from './restore-model.js?v=091';
-import {validPrivate,decodeSnapshot,applyRelease,validateSnapshot,eligible,imageOk,keyOk} from './story-model.js?v=091';
-import {selection,includesStory,validBackupEntry} from './backup-model.js?v=091';
-import {firebaseConfig} from './config.js?v=091';
+import {verifyGIS,gisPlan,coachRestoreData,coachDecision} from './gis-restore-model.js?v=092';
+import {travelSpec} from './travel-spec.js?v=092';
+import {chunkId} from './world-model.js?v=092';
+import {restorePaths,restoreValues,classifyRestore,restoreDependencies,dependenciesOk} from './restore-model.js?v=092';
+import {validPrivate,decodeSnapshot,applyRelease,validateSnapshot,eligible,imageOk,keyOk} from './story-model.js?v=092';
+import {selection,includesStory,validBackupEntry} from './backup-model.js?v=092';
+import {firebaseConfig} from './config.js?v=092';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -68,6 +71,10 @@ export async function connect(){
    else if(module==='gis'){out.gis={};for(const rev of ['r10-map-v04','r10-travel-v02'])out.gis[rev]=await list('mapData',rev,'chunks');}}
    ensure();return out;
   },
+  previewGIS:async(rev,rows)=>{const expected=await verifyGIS(rev,rows);const current=(await fire.getDocsFromServer(fire.collection(db,'mapData',rev,'chunks'))).docs.map(s=>({id:s.id,data:s.data()}));const p=gisPlan(expected,current);return {missing:p.missing.length,identical:p.identical,conflicts:p.conflicts};},
+  restoreGIS:async(rev,rows,active)=>{const expected=await verifyGIS(rev,rows);if(!active())throw Error('Abgebrochen.');const current=(await fire.getDocsFromServer(fire.collection(db,'mapData',rev,'chunks'))).docs.map(s=>({id:s.id,data:s.data()}));const p=gisPlan(expected,current);if(p.conflicts)throw Error('Abweichende vorhandene GIS-Abschnitte. Kein Überschreiben.');let added=0;for(const row of p.missing){if(!active())throw Error('Abgebrochen; erneute Vorschau erforderlich.');const result=await fire.runTransaction(db,async t=>{if(!active())throw Error('Abgebrochen.');const ref=fire.doc(db,'mapData',rev,'chunks',row.id),s=await t.get(ref);if(s.exists()){if(gisPlan([row],[{id:s.id,data:s.data()}]).conflicts)throw Error('GIS-Konflikt. Erneut prüfen.');return false;}if(!active())throw Error('Abgebrochen.');t.set(ref,row.data);return true;});if(result)added++;}return added;},
+  previewCoachRestore:async(doc)=>{const read=async p=>{const s=await fire.getDocFromServer(fire.doc(db,...p));return s.exists()?s.data():null;};const rows=(await fire.getDocsFromServer(fire.collection(db,'mapData',travelSpec.revision,'chunks'))).docs.map(s=>({id:s.id,data:s.data()}));await coachRestoreData(doc,rows);return coachDecision(doc,await read(['toolConfig','coachSchedule']),await Promise.all(['cy','ev'].map(c=>read(['campaigns',c,'travel','coach']))));},
+  restoreCoach:async(doc,active)=>fire.runTransaction(db,async t=>{if(!active())throw Error('Abgebrochen.');const ref=fire.doc(db,'toolConfig','coachSchedule');const ids=Array.from({length:travelSpec.count},(_,i)=>chunkId(i));const snaps=await Promise.all([t.get(ref),...['cy','ev'].map(c=>t.get(fire.doc(db,'campaigns',c,'travel','coach'))),...ids.map(id=>t.get(fire.doc(db,'mapData',travelSpec.revision,'chunks',id)))]);const data=s=>s.exists()?s.data():null;await coachRestoreData(doc,snaps.slice(3).map((s,i)=>({id:ids[i],data:data(s)})));const status=coachDecision(doc,data(snaps[0]),snaps.slice(1,3).map(data));if(status!=='missing')return status;if(!active())throw Error('Abgebrochen.');t.set(ref,doc);return 'added';}),
   previewRestore:async(r)=>{const paths=restorePaths(r);const read=async p=>{const s=await fire.getDocFromServer(fire.doc(db,...p));return s.exists()?s.data():null;};const result=classifyRestore(r,await Promise.all(paths.map(read)));return result==='missing'&&!dependenciesOk(r,await Promise.all(restoreDependencies(r).map(read)))?'dependency':result;},
   restorePrivateRow:r=>fire.runTransaction(db,async t=>{const paths=restorePaths(r),refs=paths.map(p=>fire.doc(db,...p));const read=async ref=>{const s=await t.get(ref);return s.exists()?s.data():null;};const result=classifyRestore(r,await Promise.all(refs.map(read)));if(result!=='missing')return result;const dependencies=await Promise.all(restoreDependencies(r).map(p=>read(fire.doc(db,...p))));if(!dependenciesOk(r,dependencies))return 'dependency';const vals=restoreValues(r);for(let i=0;i<refs.length;i++)t.set(refs[i],vals[i]);return 'added';}),
   restoreBackupStory:({id,entry,images})=>fire.runTransaction(db,async t=>{

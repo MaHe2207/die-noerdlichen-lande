@@ -1,9 +1,9 @@
-import {validImage} from './catalog-model.js?v=091';
-import {validGroup,validateMerchantConfig} from './tools-model.js?v=091';
-import {validLootConfig} from './loot-model.js?v=091';
-import {validateProfiles,validEvent} from './weather-model.js?v=091';
-import {validDate} from './model.js?v=091';
-import {validLocationRef} from './world-model.js?v=091';
+import {validImage} from './catalog-model.js?v=092';
+import {validGroup,validateMerchantConfig} from './tools-model.js?v=092';
+import {validLootConfig} from './loot-model.js?v=092';
+import {validateProfiles,validEvent} from './weather-model.js?v=092';
+import {validDate} from './model.js?v=092';
+import {validLocationRef} from './world-model.js?v=092';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,keys)=>obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const idOk=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(x);
