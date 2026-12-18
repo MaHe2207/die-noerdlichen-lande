@@ -1,6 +1,7 @@
-import {validPrivate,decodeSnapshot,applyRelease,validateSnapshot,eligible,imageOk,keyOk} from './story-model.js?v=090';
-import {selection,includesStory,validBackupEntry} from './backup-model.js?v=090';
-import {firebaseConfig} from './config.js?v=090';
+import {restorePaths,restoreValues,classifyRestore,restoreDependencies,dependenciesOk} from './restore-model.js?v=091';
+import {validPrivate,decodeSnapshot,applyRelease,validateSnapshot,eligible,imageOk,keyOk} from './story-model.js?v=091';
+import {selection,includesStory,validBackupEntry} from './backup-model.js?v=091';
+import {firebaseConfig} from './config.js?v=091';
 export async function connect(){
  if(!['apiKey','authDomain','projectId','appId'].every(k=>typeof firebaseConfig[k]==='string'&&firebaseConfig[k].trim()))throw new Error('Einrichtung erforderlich');
  const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -67,6 +68,8 @@ export async function connect(){
    else if(module==='gis'){out.gis={};for(const rev of ['r10-map-v04','r10-travel-v02'])out.gis[rev]=await list('mapData',rev,'chunks');}}
    ensure();return out;
   },
+  previewRestore:async(r)=>{const paths=restorePaths(r);const read=async p=>{const s=await fire.getDocFromServer(fire.doc(db,...p));return s.exists()?s.data():null;};const result=classifyRestore(r,await Promise.all(paths.map(read)));return result==='missing'&&!dependenciesOk(r,await Promise.all(restoreDependencies(r).map(read)))?'dependency':result;},
+  restorePrivateRow:r=>fire.runTransaction(db,async t=>{const paths=restorePaths(r),refs=paths.map(p=>fire.doc(db,...p));const read=async ref=>{const s=await t.get(ref);return s.exists()?s.data():null;};const result=classifyRestore(r,await Promise.all(refs.map(read)));if(result!=='missing')return result;const dependencies=await Promise.all(restoreDependencies(r).map(p=>read(fire.doc(db,...p))));if(!dependenciesOk(r,dependencies))return 'dependency';const vals=restoreValues(r);for(let i=0;i<refs.length;i++)t.set(refs[i],vals[i]);return 'added';}),
   restoreBackupStory:({id,entry,images})=>fire.runTransaction(db,async t=>{
    if(!keyOk(id)||!validBackupEntry(entry)||images.length!==entry.images.length||new Set(images.map(im=>im.id)).size!==images.length||images.some(im=>!keyOk(im.id)||!imageOk(im.data)||!entry.images.includes(im.id)))throw Error('Ungültiger Storyeintrag.');
    const ref=fire.doc(db,'storyPrivate',id);if((await t.get(ref)).exists())return 'exists';

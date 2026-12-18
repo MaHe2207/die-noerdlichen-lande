@@ -1,4 +1,4 @@
-import {blank,prepareLegacy,eligible,validPrivate,imageOk,chronicleLabel,dateOrder,emptySnapshot} from './story-model.js?v=090';
+import {blank,prepareLegacy,eligible,validPrivate,imageOk,chronicleLabel,dateOrder,emptySnapshot} from './story-model.js?v=091';
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(text,fn,cls='secondary')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;};
 const scopes={unassigned:'Nicht zugeordnet',world:'Weltgeschichte / gemeinsam',cy:'Crixus & Yuna',ev:'Elowen & Vaelindra'};

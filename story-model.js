@@ -1,4 +1,4 @@
-import {months} from './model.js?v=090';
+import {months} from './model.js?v=091';
 export const scopes=['unassigned','world','cy','ev'];
 export const kinds=['story','quest','event','relation'];
 export const keyOk=k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(k);
